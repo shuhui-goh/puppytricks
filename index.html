@@ -1482,19 +1482,23 @@
   // drop-off for the case study writeup.
   (function () {
     const SESSION_KEY = 'pt_session_id';
+    const SESSION_T0_KEY = 'pt_session_t0';
     let sessionId = sessionStorage.getItem(SESSION_KEY);
-    if (!sessionId) {
+    let sessionT0 = Number(sessionStorage.getItem(SESSION_T0_KEY));
+    const isNewSession = !sessionId || !sessionT0;
+    if (isNewSession) {
       sessionId = crypto.randomUUID();
+      sessionT0 = Date.now();
       sessionStorage.setItem(SESSION_KEY, sessionId);
+      sessionStorage.setItem(SESSION_T0_KEY, String(sessionT0));
     }
-    const sessionStartTime = performance.now();
 
     function logEvent(eventType, gesture) {
       const payload = JSON.stringify({
         session_id: sessionId,
         event_type: eventType,
         gesture: gesture || null,
-        ms_since_start: Math.round(performance.now() - sessionStartTime),
+        ms_since_start: Math.max(0, Date.now() - sessionT0),
       });
       try {
         navigator.sendBeacon('/api/log', new Blob([payload], { type: 'application/json' }));
@@ -1509,7 +1513,7 @@
     }
     window.ptLog = logEvent;
 
-    logEvent('session_start');
+    if (isNewSession) logEvent('session_start');
 
     let smallScreenLogged = window.innerWidth < 960;
     if (smallScreenLogged) logEvent('small_screen_shown');
@@ -1520,12 +1524,16 @@
       }
     });
 
+    let endLogged = false;
     function onSessionEnd() {
+      if (endLogged) return;
+      endLogged = true;
       logEvent('session_end');
     }
-    window.addEventListener('beforeunload', onSessionEnd);
+    window.addEventListener('pagehide', onSessionEnd);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') onSessionEnd();
+      else endLogged = false;
     });
   })();
 </script>
