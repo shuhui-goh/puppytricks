@@ -126,7 +126,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 10px 8px 10px 16px;
+      padding: 10px 8px 10px 12px;
       /* Always rounded, so corners don't square off while the background fades. */
       border-radius: 10px;
       transition: background 0.18s;
@@ -644,113 +644,67 @@
       #about-panel { display: none !important; }
     }
 
-    /* ─── CAMERA DENIED OVERLAY (mirrors small-screen-overlay) ─── */
-    #camera-denied-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.08);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-    }
-    #camera-denied-overlay.visible { display: flex; }
-    .camera-denied-card {
-      background: rgba(30, 50, 20, 0.55);
-      backdrop-filter: blur(40px) saturate(140%);
-      -webkit-backdrop-filter: blur(40px) saturate(140%);
-      border-radius: 24px;
-      width: calc(100vw - 48px);
-      max-width: 480px;
-      padding: 32px 24px 28px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 7px;
-      border: 1px solid rgba(255,255,255,0.2);
-      box-shadow:
-        inset 0 1px 0 rgba(255,255,255,0.25),
-        0 20px 60px rgba(0,0,0,0.2);
-    }
-    .camera-denied-icon {
-      font-size: 52px;
-      line-height: 1;
-      margin-bottom: 4px;
-    }
-    .camera-denied-card h2 {
-      font-family: -apple-system, 'SF Pro Display', 'SF Pro Text', sans-serif;
-      font-size: 19px;
-      font-weight: 700;
-      color: white;
-      margin: 0;
-    }
-    .camera-denied-card p {
-      font-family: -apple-system, 'SF Pro Display', 'SF Pro Text', sans-serif;
-      font-size: 15px;
-      font-weight: 400;
-      color: rgba(255, 255, 255, 0.82);
-      line-height: 1.5;
-      margin: 0;
-    }
+    body.no-camera .gesture-item { cursor: pointer; }
 
-    .text-btn, #turn-on-camera-btn {
-      font-family: -apple-system, 'SF Pro Display', 'SF Pro Text', sans-serif;
-      font-size: 13px;
-      font-weight: 600;
-      color: white;
-      cursor: pointer;
+    /* ─── Panel footer: the way back to using your hand ─── */
+    #legend h3 { padding-left: 2px; font-size: 21px; white-space: nowrap; }
+    #camera-ask, #legend-note, #asking-note {
+      margin: 12px 0 0;
+      padding: 14px 0 0 2px;
+      border-top: 1px solid rgba(255,255,255,0.2);
+      font: 400 13px/1.5 -apple-system, 'SF Pro Text', sans-serif;
+      color: rgba(255,255,255,0.9);
+      text-wrap: pretty;
     }
-    .text-btn {
+    #camera-ask p { margin: 0; }
+    .note-title { display: block; font-weight: 600; margin-bottom: 4px; color: white; }
+    #turn-on-camera-btn {
+      font: 600 13px/1.5 -apple-system, 'SF Pro Text', sans-serif;
+      color: white;
       background: none;
-      border: none;
-      padding: 8px 12px;
-      margin-top: 4px;
+      border: 0;
+      border-radius: 4px;
+      padding: 4px 0 0;
+      cursor: pointer;
       text-decoration: underline;
       text-underline-offset: 3px;
     }
-    .text-btn[hidden], #turn-on-camera-btn[hidden] { display: none; }
-    #turn-on-camera-btn {
-      position: fixed;
-      right: 24px;
-      bottom: 24px;
-      z-index: 20;
-      padding: 10px 18px;
-      border-radius: 999px;
-      background: rgba(30, 50, 20, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      backdrop-filter: blur(40px) saturate(140%);
-      -webkit-backdrop-filter: blur(40px) saturate(140%);
-    }
-    @media (max-width: 960px) { #turn-on-camera-btn { display: none; } }
-    body.no-camera .gesture-item { cursor: pointer; }
+    #camera-ask[hidden], #legend-note[hidden], #asking-note[hidden] { display: none; }
 
-    .glass-btn {
-      font-family: -apple-system, 'SF Pro Display', 'SF Pro Text', sans-serif;
-      font-size: 14px;
-      font-weight: 500;
-      color: white;
-      background: rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
-      border-radius: 999px;
-      padding: 10px 24px;
-      cursor: pointer;
-      margin-top: 14px;
-      transition: background 0.2s, transform 0.1s;
+    /* Click mode only: rows look like buttons, because here they are. */
+    body.no-camera .gesture-item { background: rgba(255,255,255,0.09); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3); padding-left: 12px; }
+    body.no-camera .gesture-item::before { display: none; }
+    body.no-camera .gesture-item:hover { background: rgba(255,255,255,0.16); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.55); }
+    body.no-camera .gesture-item.active, body.no-camera .gesture-item.active:hover { background: #a8611f; }
+    body.no-camera #legend h3, body.no-camera #camera-ask, body.no-camera #legend-note { padding-left: 2px; }
+    body.no-camera #camera-ask, body.no-camera #legend-note { border-top: 0; margin-top: 6px; padding-top: 4px; }
+    /* Panel spacing: 24px above and below the choices, 12px between them. */
+    #legend h3 { margin-bottom: 24px; }
+    /* Same 12px in both modes, so the panel keeps its shape when the mode changes. */
+    .gesture-item { margin-bottom: 12px; }
+    #row-goodboy { margin-bottom: 0; }
+    /* Camera mode divider sits in the middle of that gap. */
+    .gesture-item + .gesture-item::before { top: -6px; }
+    #asking-note { margin-top: 24px; padding-top: 0; border-top: 0; }
+    body.no-camera #camera-ask, body.no-camera #legend-note { margin-top: 24px; padding-top: 0; padding-bottom: 0; }
+    #turn-on-camera-btn { display: block; padding-top: 0; }
+    /* The camera link sits inside its sentence. */
+    #camera-ask #turn-on-camera-btn { display: inline; padding: 0; }
+    /* Click mode: a bar fills while the puppy does the trick. Duration is set from JS. */
+    body.no-camera .gesture-item { overflow: hidden; }
+    body.no-camera .gesture-item.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: rgba(255,255,255,0.9);
+      transform-origin: left;
+      animation: trick-progress var(--trick-ms) linear forwards;
     }
-    .glass-btn:hover {
-      background: rgba(255, 255, 255, 0.26);
-    }
-    .glass-btn:active {
-      background: rgba(255, 255, 255, 0.32);
-      transform: scale(0.96);
-    }
-  </style>
+    @keyframes trick-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+</style>
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>
@@ -1362,24 +1316,11 @@
   </div>
 </div>
 
-<button type="button" id="turn-on-camera-btn" hidden>Turn on camera</button>
-
-<div id="camera-denied-overlay">
-  <div class="camera-denied-card">
-    <div class="camera-denied-icon">📷</div>
-    <h2>Puppy can't see you</h2>
-    <p id="camera-denied-text">No worries, you can still play.</p>
-    <p id="camera-denied-hint">Want to use your hands? Turn on your camera.</p>
-    <button type="button" class="glass-btn" id="camera-play-btn">Play by clicking</button>
-    <button type="button" class="text-btn" id="camera-retry-btn">Turn on camera</button>
-  </div>
-</div>
-
 <!-- ═══ MAIN SCREEN ═══ -->
 <div id="main-screen">
 
   <!-- Command label (kept outside #puppy-wrap so the facing flip never mirrors its text) -->
-  <div id="cmd-label"></div>
+  <div id="cmd-label" role="status"></div>
 
   <!-- PUPPY -->
   <div id="puppy-wrap">
@@ -1478,7 +1419,7 @@
 </div>
 
 <div id="legend">
-  <h3 id="legend-title">Gestures</h3>
+  <h3 id="legend-title">Make a gesture</h3>
 
   <!-- Stay: open palm -->
   <div class="gesture-item" id="row-stay">
@@ -1516,6 +1457,11 @@
     </div>
     <span class="gesture-label">Good doggy!</span>
   </div>
+    <p id="asking-note" hidden>Allow camera access so the puppy can see your gestures.</p>
+  <p id="legend-note" hidden><strong class="note-title">Or play with gestures</strong>Allow camera access in your browser settings and the puppy follows your hand, like a real one would.</p>
+    <div id="camera-ask" hidden>
+      <p><strong class="note-title">Or play with gestures</strong><button type="button" id="turn-on-camera-btn">Turn on your camera</button> and the puppy follows your hand, like a real one would.</p>
+    </div>
 </div>
 
 <!-- Camera PiP -->
@@ -1728,7 +1674,6 @@
   let cameraStarted = false;
   let cameraDenied = false;
 
-  const retryBtn = document.getElementById('camera-retry-btn');
 
   async function isCameraBlocked() {
     try {
@@ -1746,30 +1691,21 @@
   function setCameraBlocked(blocked) {
     cameraBlocked = blocked;
     // Only offer the button when clicking it can open the browser's prompt.
-    document.getElementById('turn-on-camera-btn').hidden = blocked || !playingWithoutCamera;
+    document.getElementById('camera-ask').hidden = blocked || !playingWithoutCamera;
+    document.getElementById('legend-note').hidden = !blocked || !playingWithoutCamera;
   }
 
-  async function showCameraCard(err) {
+  // No card: go straight to click to play. The panel footer says how to get back.
+  async function playByClicking(err) {
     const refused = err && err.name === 'NotAllowedError';
     // A retry refused this fast never showed a prompt, so treat it as blocked.
     const silent = triedAgain && performance.now() - askedAt < 300;
     const blocked = refused && (silent || await isCameraBlocked());
     setCameraBlocked(blocked);
-    let text = 'No worries, you can still play.';
-    let hint = 'Want to use your hands? Turn on your camera.';
-    let label = 'Turn on camera';
+    startPlayingWithoutCamera();
     if (!refused) {
-      hint = "We couldn't open your camera. Check it's connected and free.";
-      label = 'Try again';
-    } else if (blocked) {
-      hint = 'Want to use your hands? Allow the camera in your browser settings.';
-    }
-    document.getElementById('camera-denied-text').textContent = text;
-    document.getElementById('camera-denied-hint').textContent = hint;
-    retryBtn.textContent = label;
-    retryBtn.hidden = blocked;
-    if (window.innerWidth >= 960) {
-      document.getElementById('camera-denied-overlay').classList.add('visible');
+      showLabel("Camera didn't start");
+      clickTimer = setTimeout(hideLabel, 5000);
     }
   }
 
@@ -1777,11 +1713,19 @@
     if (cameraStarted) return;
     cameraStarted = true;
     askedAt = performance.now();
+    // Explain the browser popup while it is unanswered. Not shown to visitors
+    // who already allowed or blocked the camera, so they see no flash.
+    const askingNote = document.getElementById('asking-note');
+    let asking = true;
+    navigator.permissions?.query({ name: 'camera' }).then(status => {
+      if (asking && status.state === 'prompt' && !playingWithoutCamera) askingNote.hidden = false;
+    }).catch(() => {});
+    const answered = () => { asking = false; askingNote.hidden = true; };
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      answered();
       cameraDenied = false;
       stopPlayingWithoutCamera();
-      document.getElementById('camera-denied-overlay').classList.remove('visible');
       if (window.ptLog) window.ptLog('camera_granted');
       // The camera can be switched off mid-session (settings, unplugging).
       stream.getVideoTracks()[0].addEventListener('ended', handleCameraOff);
@@ -1804,8 +1748,9 @@
       clearTimeout(readyLabelTimer);
       startLoop();
     } catch (err) {
+      answered();
       cameraDenied = true;
-      await showCameraCard(err);
+      await playByClicking(err);
       if (window.ptLog) window.ptLog('camera_denied');
     }
   }
@@ -1818,16 +1763,10 @@
   // Same behavior as a fresh attempt — not a page reload.
   // cameraStarted resets so startCamera() can run again.
   function retryCamera() {
-    document.getElementById('camera-denied-overlay').classList.remove('visible');
     cameraStarted = false;
     cameraDenied = false;
     startCamera();
   }
-  retryBtn.addEventListener('click', () => {
-    if (window.ptLog) window.ptLog('turn_on_camera_clicked');
-    triedAgain = true;
-    retryCamera();
-  });
 
   // Camera lost while running: release it and carry on by clicking.
   function handleCameraOff() {
@@ -1848,7 +1787,7 @@
     setState('idle');
 
     startPlayingWithoutCamera();
-    showLabel('Camera is off. Click to play.');
+    showLabel('Camera is off');
     clickTimer = setTimeout(hideLabel, 5000);
   }
 
@@ -1858,7 +1797,7 @@
       setCameraBlocked(status.state === 'denied');
       if (status.state === 'denied') handleCameraOff();
       // Already allowed, so there is nothing to ask for while the camera starts.
-      if (status.state === 'granted') document.getElementById('turn-on-camera-btn').hidden = true;
+      if (status.state === 'granted') document.getElementById('camera-ask').hidden = true;
       if (status.state === 'granted' && cameraDenied) {
         cameraDenied = false;
         retryCamera();
@@ -1870,10 +1809,14 @@
   const turnOnBtn = document.getElementById('turn-on-camera-btn');
   let playingWithoutCamera = false;
   let clickTimer = null;
+  // One number drives both the timer and the progress bar, so they stay in step.
+  const CLICK_TRICK_MS = 2500;
+  document.documentElement.style.setProperty('--trick-ms', CLICK_TRICK_MS + 'ms');
+  let clickPlayLogged = false;
 
   function setRowsClickable(on) {
     document.body.classList.toggle('no-camera', on);
-    document.getElementById('legend-title').textContent = on ? 'Click to play' : 'Gestures';
+    document.getElementById('legend-title').textContent = on ? 'Click to play' : 'Make a gesture';
     Object.values(rows).forEach(row => {
       if (on) {
         row.setAttribute('role', 'button');
@@ -1887,29 +1830,36 @@
 
   function playGesture(gesture) {
     if (!playingWithoutCamera) return;
+    // Logged once per visit, when someone actually plays by clicking.
+    if (!clickPlayLogged && window.ptLog) window.ptLog('play_without_camera');
+    clickPlayLogged = true;
     clearTimeout(clickTimer);
     setState(gesture);
+    clearHighlights();
+    void rows[gesture].offsetWidth; // restart the bar if the same trick is clicked again
     highlightRow(gesture);
     showLabel(COMMAND_LABELS[gesture]);
     clickTimer = setTimeout(() => {
       clearHighlights();
       hideLabel();
       setState('idle');
-    }, 2500);
+    }, CLICK_TRICK_MS);
   }
 
   function startPlayingWithoutCamera() {
     playingWithoutCamera = true;
     setRowsClickable(true);
-    turnOnBtn.hidden = cameraBlocked;
+    document.getElementById('camera-ask').hidden = cameraBlocked;
+    document.getElementById('legend-note').hidden = !cameraBlocked;
   }
 
   function stopPlayingWithoutCamera() {
+    document.getElementById('legend-note').hidden = true;
     if (!playingWithoutCamera) return;
     playingWithoutCamera = false;
     clearTimeout(clickTimer);
     setRowsClickable(false);
-    turnOnBtn.hidden = true;
+    document.getElementById('camera-ask').hidden = true;
     clearHighlights();
     hideLabel();
     setState('idle');
@@ -1924,35 +1874,15 @@
     });
   });
 
-  document.getElementById('camera-play-btn').addEventListener('click', () => {
-    document.getElementById('camera-denied-overlay').classList.remove('visible');
-    startPlayingWithoutCamera();
-    if (window.ptLog) window.ptLog('play_without_camera');
-  });
-
   turnOnBtn.addEventListener('click', () => {
     if (window.ptLog) window.ptLog('turn_on_camera_clicked');
     triedAgain = true;
     retryCamera();
   });
 
-  // Permission state is the entry point and persists once known.
-  // Viewport can only temporarily override which card is *displayed*
-  // (small-screen always wins while narrow) — it never erases the
-  // underlying state.
+  // A window that grows past the small-screen limit gets its first camera ask.
   window.addEventListener('resize', () => {
-    if (window.innerWidth >= 960) {
-      if (cameraDenied && !playingWithoutCamera) {
-        document.getElementById('camera-denied-overlay').classList.add('visible');
-      } else if (!cameraStarted) {
-        startCamera();
-      }
-    }
-    // Screen-size takes priority: if the window becomes too small,
-    // hide the camera-denied card so nothing stacks with small-screen-overlay.
-    if (window.innerWidth < 960) {
-      document.getElementById('camera-denied-overlay').classList.remove('visible');
-    }
+    if (window.innerWidth >= 960 && !cameraStarted && !cameraDenied) startCamera();
   });
 
   // ─── MediaPipe init ───
