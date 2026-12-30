@@ -1823,7 +1823,11 @@
     cameraDenied = false;
     startCamera();
   }
-  retryBtn.addEventListener('click', () => { triedAgain = true; retryCamera(); });
+  retryBtn.addEventListener('click', () => {
+    if (window.ptLog) window.ptLog('turn_on_camera_clicked');
+    triedAgain = true;
+    retryCamera();
+  });
 
   // Camera lost while running: release it and carry on by clicking.
   function handleCameraOff() {
