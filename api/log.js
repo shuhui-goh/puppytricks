@@ -6,6 +6,8 @@ const ALLOWED_EVENTS = [
   'session_start',
   'camera_granted',
   'camera_denied',
+  'play_without_camera',
+  'turn_on_camera_clicked',
   'warmup_complete',
   'hint_shown',
   'gesture_detected',

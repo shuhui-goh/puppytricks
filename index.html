@@ -122,17 +122,34 @@
       padding-left: 4px;
     }
     .gesture-item {
+      position: relative;
       display: flex;
       align-items: center;
       gap: 12px;
       padding: 10px 8px 10px 16px;
-      border-radius: 0;
-      border-top: 1px solid rgba(255,255,255,0.12);
+      /* Always rounded, so corners don't square off while the background fades. */
+      border-radius: 10px;
       transition: background 0.18s;
     }
-    .gesture-item:first-of-type { border-top: none; }
-    .gesture-item.active { background: rgba(255,255,255,0.15); border-radius: 10px; border-top-color: transparent; }
-    .gesture-item.active + .gesture-item { border-top-color: transparent; }
+    /* Divider drawn separately so the rounded corners don't bend it. */
+    .gesture-item + .gesture-item::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: rgba(255,255,255,0.12);
+      transition: opacity 0.18s;
+    }
+    body.no-camera .gesture-item:hover { background: rgba(255,255,255,0.12); }
+    /* Selected: held while the puppy does the trick. */
+    .gesture-item.active,
+    body.no-camera .gesture-item.active:hover { background: #a8611f; }
+    .gesture-item.active::before,
+    .gesture-item.active + .gesture-item::before,
+    body.no-camera .gesture-item:hover::before,
+    body.no-camera .gesture-item:hover + .gesture-item::before { opacity: 0; }
     .gesture-icon {
       width: 36px;
       height: 36px;
@@ -678,18 +695,37 @@
       line-height: 1.5;
       margin: 0;
     }
-    .camera-denied-card .tip {
+
+    .text-btn, #turn-on-camera-btn {
       font-family: -apple-system, 'SF Pro Display', 'SF Pro Text', sans-serif;
       font-size: 13px;
-      font-weight: 400;
-      color: rgba(255, 255, 255, 0.8);
-      line-height: 1.4;
-      margin: 26px 0 0;
-    }
-    .camera-denied-card .tip b {
       font-weight: 600;
-      color: rgba(255, 255, 255, 0.75);
+      color: white;
+      cursor: pointer;
     }
+    .text-btn {
+      background: none;
+      border: none;
+      padding: 8px 12px;
+      margin-top: 4px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .text-btn[hidden], #turn-on-camera-btn[hidden] { display: none; }
+    #turn-on-camera-btn {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 20;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(30, 50, 20, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(40px) saturate(140%);
+      -webkit-backdrop-filter: blur(40px) saturate(140%);
+    }
+    @media (max-width: 960px) { #turn-on-camera-btn { display: none; } }
+    body.no-camera .gesture-item { cursor: pointer; }
 
     .glass-btn {
       font-family: -apple-system, 'SF Pro Display', 'SF Pro Text', sans-serif;
@@ -1326,13 +1362,16 @@
   </div>
 </div>
 
+<button type="button" id="turn-on-camera-btn" hidden>Turn on camera</button>
+
 <div id="camera-denied-overlay">
   <div class="camera-denied-card">
     <div class="camera-denied-icon">📷</div>
     <h2>Puppy can't see you</h2>
-    <p>Puppy needs your camera to see your gestures.</p>
-    <button type="button" class="glass-btn" id="camera-retry-btn">Request camera access</button>
-    <p class="tip"><b>Tip:</b> If nothing happens, try a private browsing window.</p>
+    <p id="camera-denied-text">No worries, you can still play.</p>
+    <p id="camera-denied-hint">Want to use your hands? Turn on your camera.</p>
+    <button type="button" class="glass-btn" id="camera-play-btn">Play by clicking</button>
+    <button type="button" class="text-btn" id="camera-retry-btn">Turn on camera</button>
   </div>
 </div>
 
@@ -1439,7 +1478,7 @@
 </div>
 
 <div id="legend">
-  <h3>Gestures</h3>
+  <h3 id="legend-title">Gestures</h3>
 
   <!-- Stay: open palm -->
   <div class="gesture-item" id="row-stay">
@@ -1560,7 +1599,8 @@
     const backgroundEls = [
       document.getElementById('main-screen'),
       document.getElementById('legend'),
-      document.getElementById('camera-pip')
+      document.getElementById('camera-pip'),
+      document.getElementById('turn-on-camera-btn')
     ].filter(Boolean);
     let lastFocused = null;
 
@@ -1688,23 +1728,74 @@
   let cameraStarted = false;
   let cameraDenied = false;
 
+  const retryBtn = document.getElementById('camera-retry-btn');
+
+  async function isCameraBlocked() {
+    try {
+      const status = await navigator.permissions.query({ name: 'camera' });
+      return status.state === 'denied';
+    } catch (e) {
+      return false; // can't tell, so keep the request button
+    }
+  }
+
+  // Match the card to what the visitor can actually do.
+  let triedAgain = false;
+  let askedAt = 0;
+  let cameraBlocked = false;
+  function setCameraBlocked(blocked) {
+    cameraBlocked = blocked;
+    // Only offer the button when clicking it can open the browser's prompt.
+    document.getElementById('turn-on-camera-btn').hidden = blocked || !playingWithoutCamera;
+  }
+
+  async function showCameraCard(err) {
+    const refused = err && err.name === 'NotAllowedError';
+    // A retry refused this fast never showed a prompt, so treat it as blocked.
+    const silent = triedAgain && performance.now() - askedAt < 300;
+    const blocked = refused && (silent || await isCameraBlocked());
+    setCameraBlocked(blocked);
+    let text = 'No worries, you can still play.';
+    let hint = 'Want to use your hands? Turn on your camera.';
+    let label = 'Turn on camera';
+    if (!refused) {
+      hint = "We couldn't open your camera. Check it's connected and free.";
+      label = 'Try again';
+    } else if (blocked) {
+      hint = 'Want to use your hands? Allow the camera in your browser settings.';
+    }
+    document.getElementById('camera-denied-text').textContent = text;
+    document.getElementById('camera-denied-hint').textContent = hint;
+    retryBtn.textContent = label;
+    retryBtn.hidden = blocked;
+    if (window.innerWidth >= 960) {
+      document.getElementById('camera-denied-overlay').classList.add('visible');
+    }
+  }
+
   async function startCamera() {
     if (cameraStarted) return;
     cameraStarted = true;
+    askedAt = performance.now();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
       cameraDenied = false;
+      stopPlayingWithoutCamera();
+      document.getElementById('camera-denied-overlay').classList.remove('visible');
       if (window.ptLog) window.ptLog('camera_granted');
+      // The camera can be switched off mid-session (settings, unplugging).
+      stream.getVideoTracks()[0].addEventListener('ended', handleCameraOff);
       video.srcObject = stream;
       await video.play();
       document.getElementById('camera-pip').classList.add('visible');
       const readyLabelTimer = setTimeout(() => {
+        if (!video.srcObject) return;
         clearTimeout(labelTimer);
         cmdLabel.innerHTML = 'Getting ready<span class="dot-loader"><span></span><span></span><span></span></span>';
         cmdLabel.classList.add('show');
       }, 500);
       try {
-        await initMediaPipe();
+        if (!gestureRecognizer) await initMediaPipe();
       } catch (mpErr) {
         clearTimeout(readyLabelTimer);
         showStatus('Could not load gesture model. Please refresh.');
@@ -1714,9 +1805,7 @@
       startLoop();
     } catch (err) {
       cameraDenied = true;
-      if (window.innerWidth >= 960) {
-        document.getElementById('camera-denied-overlay').classList.add('visible');
-      }
+      await showCameraCard(err);
       if (window.ptLog) window.ptLog('camera_denied');
     }
   }
@@ -1728,10 +1817,119 @@
 
   // Same behavior as a fresh attempt — not a page reload.
   // cameraStarted resets so startCamera() can run again.
-  document.getElementById('camera-retry-btn').addEventListener('click', () => {
+  function retryCamera() {
     document.getElementById('camera-denied-overlay').classList.remove('visible');
     cameraStarted = false;
+    cameraDenied = false;
     startCamera();
+  }
+  retryBtn.addEventListener('click', () => { triedAgain = true; retryCamera(); });
+
+  // Camera lost while running: release it and carry on by clicking.
+  function handleCameraOff() {
+    if (!video.srcObject) return;
+    video.srcObject.getTracks().forEach(track => track.stop());
+    video.srcObject = null;
+    cameraStarted = false;
+    cameraDenied = true;
+    document.getElementById('camera-pip').classList.remove('visible');
+
+    clearTimeout(returnTimer);
+    returnTimer = null;
+    activeGesture = null;
+    currentCandidate = null;
+    twoHandWarning = false;
+    window._nudgeShown = false;
+    clearHighlights();
+    setState('idle');
+
+    startPlayingWithoutCamera();
+    showLabel('Camera is off. Click to play.');
+    clickTimer = setTimeout(hideLabel, 5000);
+  }
+
+  // If access is allowed from browser settings, start without a reload.
+  navigator.permissions?.query({ name: 'camera' }).then(status => {
+    status.addEventListener('change', () => {
+      setCameraBlocked(status.state === 'denied');
+      if (status.state === 'denied') handleCameraOff();
+      // Already allowed, so there is nothing to ask for while the camera starts.
+      if (status.state === 'granted') document.getElementById('turn-on-camera-btn').hidden = true;
+      if (status.state === 'granted' && cameraDenied) {
+        cameraDenied = false;
+        retryCamera();
+      }
+    });
+  }).catch(() => {});
+
+  // ─── Play without camera ───
+  const turnOnBtn = document.getElementById('turn-on-camera-btn');
+  let playingWithoutCamera = false;
+  let clickTimer = null;
+
+  function setRowsClickable(on) {
+    document.body.classList.toggle('no-camera', on);
+    document.getElementById('legend-title').textContent = on ? 'Click to play' : 'Gestures';
+    Object.values(rows).forEach(row => {
+      if (on) {
+        row.setAttribute('role', 'button');
+        row.tabIndex = 0;
+      } else {
+        row.removeAttribute('role');
+        row.removeAttribute('tabindex');
+      }
+    });
+  }
+
+  function playGesture(gesture) {
+    if (!playingWithoutCamera) return;
+    clearTimeout(clickTimer);
+    setState(gesture);
+    highlightRow(gesture);
+    showLabel(COMMAND_LABELS[gesture]);
+    clickTimer = setTimeout(() => {
+      clearHighlights();
+      hideLabel();
+      setState('idle');
+    }, 2500);
+  }
+
+  function startPlayingWithoutCamera() {
+    playingWithoutCamera = true;
+    setRowsClickable(true);
+    turnOnBtn.hidden = cameraBlocked;
+  }
+
+  function stopPlayingWithoutCamera() {
+    if (!playingWithoutCamera) return;
+    playingWithoutCamera = false;
+    clearTimeout(clickTimer);
+    setRowsClickable(false);
+    turnOnBtn.hidden = true;
+    clearHighlights();
+    hideLabel();
+    setState('idle');
+  }
+
+  Object.entries(rows).forEach(([gesture, row]) => {
+    row.addEventListener('click', () => playGesture(gesture));
+    row.addEventListener('keydown', e => {
+      if (!playingWithoutCamera || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      playGesture(gesture);
+    });
+  });
+
+  document.getElementById('camera-play-btn').addEventListener('click', () => {
+    document.getElementById('camera-denied-overlay').classList.remove('visible');
+    startPlayingWithoutCamera();
+    if (window.ptLog) window.ptLog('play_without_camera');
+  });
+
+  turnOnBtn.addEventListener('click', () => {
+    if (window.ptLog) window.ptLog('turn_on_camera_clicked');
+    triedAgain = true;
+    retryCamera();
   });
 
   // Permission state is the entry point and persists once known.
@@ -1740,7 +1938,7 @@
   // underlying state.
   window.addEventListener('resize', () => {
     if (window.innerWidth >= 960) {
-      if (cameraDenied) {
+      if (cameraDenied && !playingWithoutCamera) {
         document.getElementById('camera-denied-overlay').classList.add('visible');
       } else if (!cameraStarted) {
         startCamera();
@@ -1774,7 +1972,10 @@
 
   // ─── Detection loop ───
   let firstFrame = true;
+  let loopRunning = false;
   function startLoop() {
+    if (loopRunning) return;
+    loopRunning = true;
     function loop() {
       requestAnimationFrame(loop);
       if (!gestureRecognizer) return;
